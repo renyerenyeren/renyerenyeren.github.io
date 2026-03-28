@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>忍野忍野忍の小窝</title>
+    <!-- 引入 Google 字体：思源宋体（标题）和思源黑体（正文） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;500;700&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        /* ===== 基础重置 ===== */
+        /* 去掉所有元素默认的外边距和内边距，统一使用 border-box 盒模型 */
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ===== 全局变量（颜色、阴影、圆角等） ===== */
+        /* 用 CSS 变量统一管理样式，方便后续修改主题色 */
+        :root {
+            --bg: #faf9f7;                /* 页面背景色：米白色 */
+            --bg-subtle: #f3f1ed;         /* 次要背景色：略深的米色 */
+            --text-primary: #1a1a1a;      /* 主文字颜色：深黑（加深，确保高对比度） */
+            --text-secondary: #4a4a4a;    /* 次要文字颜色：中深灰（从 #6b 加深到 #4a） */
+            --text-light: #7a7a7a;        /* 辅助文字颜色：深灰（从 #9a 加深到 #7a） */
+            --accent: #a87daa;            /* 强调色：中紫色（加深，增强对比度） */
+            --accent-light: #e8d5e8;      /* 浅强调色：更淡的紫色 */
+            --border: #e8e6e2;            /* 边框颜色 */
+            --shadow-soft: 0 2px 20px rgba(0, 0, 0, 0.04);   /* 柔和阴影：用于卡片静止状态 */
+            --shadow-hover: 0 8px 32px rgba(0, 0, 0, 0.08);  /* 悬浮阴影：鼠标悬停时加深 */
+            --radius: 16px;               /* 统一圆角大小 */
+            --transition: 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94); /* 过渡动画时长和缓动曲线 */
+        }
+
+        /* ===== HTML 根元素设置 ===== */
+        html {
+            scroll-behavior: smooth;  /* 页面内锚点跳转时平滑滚动 */
+            font-size: 16px;         /* 基础字号 */
+        }
+
+        /* ===== body 页面整体样式 ===== */
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif; /* 字体：思源黑体优先 */
+            background-color: var(--bg);   /* 背景色使用变量 */
+            color: var(--text-primary);    /* 文字颜色使用变量 */
+            line-height: 1.7;              /* 行高：文字之间留出呼吸感 */
+            overflow-x: hidden;            /* 隐藏水平方向的滚动条 */
+            -webkit-font-smoothing: antialiased; /* 字体抗锯齿，让文字更平滑 */
+            margin: 0;
+            padding: 0;
+        }
+
+        /* ===== 视差背景层 ===== */
+        /* 这是一个固定定位的全屏背景图，随页面滚动产生视差效果 */
+        .parallax-bg {
+            position: fixed;   /* 固定定位：滚动时背景不动 */
+            top: 0;
+            left: 0;
+            width: 100%;       /* 占满整个屏幕宽度 */
+            height: 100%;      /* 占满整个屏幕高度 */
+            z-index: -1;       /* 层级设为 -1，放在所有内容后面 */
+            background: url('images/背景.png') no-repeat top center / 100% auto; /* 背景图：不重复、顶部居中、宽度撑满 */
+            opacity: 0.25;     /* 透明度设为 25%，让背景图若隐若现，不影响文字阅读 */
+            will-change: background-position-y; /* 告诉浏览器这个属性会变化，优化滚动性能 */
+        }
+
+        /* ===== 内容包裹层 ===== */
+        /* 所有可见内容都放在这个包裹层里，确保它们显示在背景图上方 */
+        .content-wrapper {
+            position: relative;  /* 相对定位，作为子元素参考 */
+            z-index: 1;          /* 层级高于背景图 */
+        }
+
+        /* 为非 Hero 区域的内容添加半透明背景和模糊效果 */
+        /* 这样内容区域会有"毛玻璃"效果，文字不会和背景图混在一起 */
+        /* 注意：.hero 已排除（它有自己的深色背景） */
+        .content-wrapper > section:not(.hero),
+        .content-wrapper > .quote-section,
+        .content-wrapper > footer {
+            background: rgba(250, 249, 247, 0.92);  /* 92% 不透明，文字对比度更高 */
+            backdrop-filter: blur(8px);              /* 背景模糊 8px（毛玻璃效果） */
+            -webkit-backdrop-filter: blur(8px);      /* Safari 浏览器兼容写法 */
+        }
+
+        /* ===== 自定义滚动条样式 ===== */
+        ::-webkit-scrollbar {
+            width: 6px;  /* 滚动条宽度 */
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;  /* 滚动条轨道透明 */
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);  /* 滚动条滑块颜色 */
+            border-radius: 3px;         /* 滑块圆角 */
+        }
+
+        /* ===== 顶部导航栏 ===== */
+        nav {
+            position: fixed;       /* 固定定位：滚动时导航栏始终在顶部 */
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;         /* 导航栏层级最高，确保在最上层 */
+            padding: 20px 48px;    /* 上下 20px，左右 48px 的内边距 */
+            display: flex;         /* 弹性布局 */
+            justify-content: space-between;  /* 左右两端对齐：logo 在左，链接在右 */
+            align-items: center;   /* 垂直居中 */
+            transition: background var(--transition), backdrop-filter var(--transition); /* 过渡动画 */
+        }
+
+        /* 导航栏滚动后的样式：添加毛玻璃背景 */
+        nav.scrolled {
+            background: rgba(250, 249, 247, 0.92);  /* 92% 不透明，确保导航栏文字清晰 */
+            backdrop-filter: blur(20px);              /* 更强的模糊效果 */
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);   /* 底部添加细边框 */
+        }
+
+        /* 导航栏左上角的 Logo 文字 */
+        .nav-logo {
+            font-family: 'Noto Serif SC', serif;  /* 使用宋体 */
+            font-size: 1.15rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            letter-spacing: 0.5px;
+            text-decoration: none;    /* 去掉下划线 */
+            transition: opacity var(--transition);  /* 鼠标悬停时透明度渐变 */
+        }
+
+        .nav-logo:hover {
+            opacity: 0.65;  /* 悬停时稍微变淡 */
+        }
+
+        /* 导航栏右侧的链接列表 */
+        .nav-links {
+            display: flex;     /* 横向排列 */
+            gap: 36px;         /* 每个链接之间间距 36px */
+            list-style: none;  /* 去掉默认的列表圆点 */
+        }
+
+        /* 每个导航链接 */
+        .nav-links a {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 400;
+            letter-spacing: 0.3px;
+            position: relative;  /* 相对定位，用于下划线动画的参考 */
+            transition: color var(--transition);
+        }
+
+        /* 导航链接下方的下划线动画（默认隐藏） */
+        .nav-links a::after {
+            content: '';             /* 伪元素必须有 content 才会显示 */
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;                /* 初始宽度为 0，即不可见 */
+            height: 1px;
+            background: var(--accent); /* 下划线颜色使用强调色 */
+            transition: width var(--transition);  /* 宽度变化时有动画 */
+        }
+
+        /* 鼠标悬停时链接文字变深 */
+        .nav-links a:hover {
+            color: var(--text-primary);
+        }
+
+        /* 鼠标悬停时下划线从左往右展开 */
+        .nav-links a:hover::after {
+            width: 100%;  /* 宽度变为 100%，配合 transition 产生动画 */
+        }
+
+        /* ===== 首屏英雄区（Hero） ===== */
+        /* 这是页面打开后第一眼看到的区域，全屏高度 */
+        .hero {
+            min-height: 100vh;       /* 最小高度 = 整个屏幕高度（vh = viewport height） */
+            display: flex;            /* 弹性布局 */
+            align-items: center;      /* 垂直居中 */
+            justify-content: center;  /* 水平居中 */
+            padding: 120px 48px 80px; /* 上 120px（给导航栏留空间）、左右 48px、下 80px */
+            position: relative;
+            background: none; /* 不设背景，直接用深色文字确保可读 */
+        }
+
+        /* Hero 区域文字颜色：直接使用深色，在白色背景上清晰可读 */
+        .hero .hero-tag {
+            color: var(--text-light);  /* 辅助深灰色 */
+        }
+
+        .hero .hero-title {
+            color: var(--text-primary);  /* 深黑色 */
+        }
+
+        .hero .hero-desc {
+            color: var(--text-secondary);  /* 中深灰色 */
+        }
+
+        /* Hero 区域内部容器：左右排列文字和图片 */
+        .hero-inner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 80px;           /* 文字和图片之间的间距 */
+            max-width: 1100px;   /* 最大宽度，防止内容在大屏上过宽 */
+            width: 100%;
+        }
+
+        /* Hero 左侧文字区域 */
+        .hero-text {
+            flex: 1;             /* 弹性占比为 1，占据剩余空间 */
+            min-width: 0;        /* 防止文字过长撑破布局 */
+            text-align: center;
+        }
+
+        /* Hero 上方的小标签（如 "Personal Space"） */
+        .hero-tag {
+            display: inline-block;
+            font-size: 0.75rem;
+            letter-spacing: 3px;   /* 字间距加宽，营造高级感 */
+            text-transform: uppercase; /* 英文字母全部大写 */
+            color: var(--text-light);
+            margin-bottom: 24px;
+            font-weight: 400;
+        }
+
+        /* Hero 主标题 */
+        .hero-title {
+            font-family: 'Noto Serif SC', serif;  /* 使用宋体，更有文艺感 */
+            font-size: clamp(2.5rem, 5vw, 3.8rem); /* 字号：最小 2.5rem，随屏幕宽度缩放，最大 3.8rem */
+            font-weight: 300;    /* 细体字 */
+            line-height: 1.2;    /* 标题行高紧凑一些 */
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            letter-spacing: -0.5px;
+        }
+
+        /* 标题中用 <em> 包裹的文字会显示为强调色（紫色） */
+        .hero-title em {
+            font-style: normal;     /* 去掉默认的斜体效果 */
+            color: var(--accent);   /* 使用强调色 */
+            font-weight: 500;       /* 稍微加粗 */
+        }
+
+        /* Hero 描述文字 */
+        .hero-desc {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            max-width: 420px;   /* 最大宽度，避免一行文字过长不好看 */
+            line-height: 1.9;   /* 行高更大，阅读更舒适 */
+            font-weight: 300;
+        }
+
+        /* Hero 右侧图片区域 */
+        .hero-image-wrapper {
+            flex: 0 0 340px;   /* 固定宽度 340px，不随容器缩放 */
+            position: relative;
+        }
+
+        /* Hero 图片样式 */
+        .hero-image-wrapper img {
+            width: 100%;
+            height: 440px;
+            object-fit: cover;   /* 裁剪图片以填满容器，不变形 */
+            border-radius: var(--radius);  /* 圆角 */
+            box-shadow: var(--shadow-hover);
+            transition: transform var(--transition), box-shadow var(--transition);  /* 悬停动画 */
+        }
+
+        /* 鼠标悬停在图片上时：图片上移 + 阴影加深 */
+        .hero-image-wrapper:hover img {
+            transform: translateY(-6px);  /* 往上移动 6px */
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.1);  /* 阴影变大 */
+        }
+
+        /* 图片背后的装饰色块（偏移 20px，营造层次感） */
+        .hero-image-wrapper::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 20px;       /* 比图片位置偏右下 20px */
+            width: 100%;
+            height: 100%;
+            border-radius: var(--radius);
+            background: var(--accent-light);  /* 浅紫色色块 */
+            z-index: -1;        /* 放在图片下方 */
+            opacity: 0.5;       /* 半透明 */
+        }
+
+        /* ===== 通用 Section 样式 ===== */
+        section {
+            padding: 100px 48px;  /* 上下 100px，左右 48px 的内边距 */
+        }
+
+        /* 每个区域顶部的标题组 */
+        .section-header {
+            text-align: center;
+            margin-bottom: 64px;  /* 标题和下方内容之间的间距 */
+        }
+
+        /* 区域上方的英文小标签（如 "Collection"） */
+        .section-label {
+            font-size: 0.75rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--text-light);
+            margin-bottom: 16px;
+            font-weight: 400;
+        }
+
+        /* 区域标题 */
+        .section-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: clamp(1.6rem, 3vw, 2.2rem); /* 响应式字号 */
+            font-weight: 300;
+            color: var(--text-primary);
+            letter-spacing: -0.3px;
+        }
+
+        /* ===== 引用/格言区域 ===== */
+        .quote-section {
+            padding: 80px 48px;
+            text-align: center;
+        }
+
+        /* 引用文字样式 */
+        .quote-text {
+            font-family: 'Noto Serif SC', serif;
+            font-size: clamp(1.1rem, 2vw, 1.4rem);  /* 响应式字号 */
+            font-weight: 300;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;  /* 居中 */
+            line-height: 2;
+            letter-spacing: 0.5px;
+        }
+
+        /* 引用文字和作者之间的分隔线 */
+        .quote-divider {
+            width: 40px;
+            height: 1px;
+            background: var(--accent);  /* 使用强调色 */
+            margin: 32px auto;          /* 上下 32px，水平居中 */
+            opacity: 0.6;
+        }
+
+        /* 引用作者 */
+        .quote-author {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            font-weight: 400;
+        }
+
+        /* ===== 页脚 ===== */
+        footer {
+            padding: 48px;
+            text-align: center;
+            border-top: 1px solid var(--border);  /* 顶部分隔线 */
+        }
+
+        /* 页脚文字 */
+        .footer-text {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            font-weight: 300;
+            letter-spacing: 0.3px;
+        }
+
+        /* 页脚中的链接样式 */
+        .footer-text a {
+            color: var(--accent);
+            text-decoration: none;  /* 去掉下划线 */
+            transition: opacity var(--transition);
+        }
+
+        .footer-text a:hover {
+            opacity: 0.65;
+        }
+
+        /* ===== 入场动画 ===== */
+        /* 元素从下方淡入的动画效果 */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;               /* 从完全透明 */
+                transform: translateY(24px); /* 从下方 24px 处开始 */
+            }
+            to {
+                opacity: 1;               /* 变为完全不透明 */
+                transform: translateY(0);  /* 移动到最终位置 */
+            }
+        }
+
+        /* 动画基础类：初始状态为透明，动画结束后保持最终状态 */
+        .animate {
+            opacity: 0;  /* 初始不可见 */
+            animation: fadeInUp 0.8s ease forwards; /* forwards = 动画结束后保持最终帧 */
+        }
+
+        /* 不同延迟等级，让元素依次出现 */
+        .animate-delay-1 { animation-delay: 0.1s; }   /* 第 1 个出现 */
+        .animate-delay-2 { animation-delay: 0.25s; }  /* 第 2 个出现 */
+        .animate-delay-3 { animation-delay: 0.4s; }   /* 第 3 个出现 */
+        .animate-delay-4 { animation-delay: 0.55s; }  /* 第 4 个出现 */
+
+        /* ===== 响应式布局 ===== */
+        /* 当屏幕宽度 ≤ 900px 时（平板及以下），调整布局 */
+        @media (max-width: 900px) {
+            nav { padding: 16px 24px; }       /* 导航栏内边距缩小 */
+            .nav-links { gap: 24px; }          /* 导航链接间距缩小 */
+
+            .hero {
+                padding: 100px 24px 60px;      /* 内边距缩小 */
+            }
+            .hero-inner {
+                flex-direction: column-reverse;  /* 改为纵向排列，图片在上方 */
+                gap: 48px;
+                text-align: center;
+            }
+            .hero-image-wrapper {
+                flex: none;
+                width: 260px;                    /* 图片缩小 */
+            }
+            .hero-image-wrapper img {
+                height: 340px;
+            }
+            .hero-desc {
+                max-width: 100%;                 /* 描述文字不再限制宽度 */
+            }
+
+            section { padding: 64px 24px; }       /* 区域内边距缩小 */
+        }
+
+        /* 当屏幕宽度 ≤ 560px 时（手机竖屏），进一步简化布局 */
+        @media (max-width: 560px) {
+            .nav-links { display: none; }        /* 隐藏导航链接（手机上空间不够） */
+
+            .hero-image-wrapper {
+                width: 220px;                    /* 图片进一步缩小 */
+            }
+            .hero-image-wrapper img {
+                height: 290px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 视差背景层：固定在页面后方，随滚动产生视差效果 -->
+    <div class="parallax-bg" id="parallaxBg"></div>
+
+    <!-- 内容包裹层：所有可见内容都放在这里 -->
+    <div class="content-wrapper">
+
+        <!-- 顶部导航栏 -->
+        <nav id="navbar">
+            <a href="#" class="nav-logo">忍野忍野忍</a>
+            <ul class="nav-links">
+                <li><a href="#home">首页</a></li>
+                <li><a href="#mood">心情随笔</a></li>
+            </ul>
+        </nav>
+
+        <!-- 首屏英雄区：页面的"门面"，展示主标题 -->
+        <section class="hero" id="home">
+            <div class="hero-inner">
+                <div class="hero-text">
+                    <span class="hero-tag animate animate-delay-1">~ 欢迎来到我的小窝 ~</span>
+                    <h1 class="hero-title animate animate-delay-2">这里是 <em>忍野忍野忍</em> 的秘密花园</h1>
+                    <p class="hero-desc animate animate-delay-3">
+                        喜欢看日落，喜欢听雨声，喜欢在深夜发呆。<br>
+                        记录日常的琐碎与温柔，把小确幸都藏在这里。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 心情随笔区：展示一句喜欢的话 -->
+        <div class="quote-section" id="mood">
+            <p class="quote-text">" 世界上只有一种真正的英雄主义，那就是在认清生活的真相后依然热爱生活 "</p>
+            <div class="quote-divider"></div>
+            <p class="quote-author">&mdash;&mdash; 罗曼·罗兰《米开朗琪罗传》</p>
+        </div>
+
+        <!-- 页脚：版权信息 -->
+        <footer>
+            <p class="footer-text">
+                &copy; 2026 <a href="#">忍野忍野忍</a> &middot; 用心搭建的小窝
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // ===== 视差背景滚动效果 =====
+        const parallaxBg = document.getElementById('parallaxBg');
+
+        // 预加载背景图片
+        const bgImg = new Image();
+        bgImg.src = 'images/背景.png';
+
+        // 背景图的原始尺寸（页面加载后会自动更新为实际值）
+        let bgNaturalHeight = 2340;
+        let bgNaturalWidth = 1080;
+
+        // 视差速度：背景图以页面滚动速度的一半移动（值越小背景移动越慢）
+        const PARALLAX_SPEED = 0.5;
+
+        // 背景图片加载完成后，更新实际尺寸并刷新背景位置
+        bgImg.onload = function() {
+            bgNaturalWidth = this.naturalWidth;
+            bgNaturalHeight = this.naturalHeight;
+            updateParallax();
+        };
+
+        // 计算并更新背景图的垂直位置（核心视差逻辑）
+        function updateParallax() {
+            const scrollY = window.pageYOffset || document.documentElement.scrollTop;  // 当前滚动距离
+            const viewportWidth = window.innerWidth;  // 浏览器窗口宽度
+
+            // 背景图在页面上实际显示的高度 = 原始高度 × (窗口宽度 / 原始宽度)
+            const bgDisplayHeight = bgNaturalHeight * (viewportWidth / bgNaturalWidth);
+            const viewportHeight = window.innerHeight;  // 浏览器窗口高度
+
+            // 背景图可以滚动的最大范围（从顶部到底部）
+            const maxBgOffset = bgDisplayHeight - viewportHeight;
+
+            // 背景图完全显示时对应的页面滚动距离
+            // 公式：最大滚动 = 最大背景偏移 ÷ 视差速度
+            const maxScrollForParallax = maxBgOffset / PARALLAX_SPEED;
+
+            // 计算当前背景图应该偏移多少像素
+            let bgOffset;
+            if (scrollY <= maxScrollForParallax) {
+                // 正常视差阶段：背景以滚动速度的一半移动
+                bgOffset = scrollY * PARALLAX_SPEED;
+            } else {
+                // 到达底部后停止移动，避免出现空白
+                bgOffset = maxBgOffset;
+            }
+
+            // 将计算结果应用到背景图
+            parallaxBg.style.backgroundPositionY = bgOffset + 'px';
+        }
+
+        // 监听滚动和窗口大小变化，实时更新背景位置
+        // passive: true 表示不会调用 preventDefault()，提升滚动性能
+        window.addEventListener('scroll', updateParallax, { passive: true });
+        window.addEventListener('resize', updateParallax, { passive: true });
+
+        // ===== 导航栏滚动效果 =====
+        const navbar = document.getElementById('navbar');
+        let lastScroll = 0;
+
+        // 当页面滚动超过 40px 时，给导航栏添加毛玻璃背景
+        window.addEventListener('scroll', () => {
+            const currentScroll = window.pageYOffset;
+            if (currentScroll > 40) {
+                navbar.classList.add('scrolled');     // 添加毛玻璃样式
+            } else {
+                navbar.classList.remove('scrolled');  // 回到顶部时移除
+            }
+            lastScroll = currentScroll;
+        });
+
+        // ===== 页面内平滑滚动 =====
+        // 点击导航栏链接时，平滑滚动到对应区域
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();  // 阻止默认的跳转行为
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });  // 平滑滚动到目标顶部
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>
