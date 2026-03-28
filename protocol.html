@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>协议笔记 - 忍野忍野忍の小窝</title>
+    <!-- 引入 Google 字体：思源宋体（标题）和思源黑体（正文） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;500;700&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        /* ===== 基础重置 ===== */
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ===== 全局变量 ===== */
+        /* 与首页保持一致的颜色、阴影、圆角变量 */
+        :root {
+            --text-primary: #1a1a1a;
+            --text-secondary: #4a4a4a;
+            --text-light: #7a7a7a;
+            --accent: #a87daa;
+            --accent-light: #e8d5e8;
+            --border: #e8e6e2;
+            --shadow-soft: 0 2px 20px rgba(0, 0, 0, 0.04);
+            --shadow-hover: 0 8px 32px rgba(0, 0, 0, 0.08);
+            --radius: 16px;
+            --transition: 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 16px;
+        }
+
+        /* ===== 页面背景 ===== */
+        /* 使用栏目背景图，宽度撑满、高度自适应，随页面滚动 */
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text-primary);
+            line-height: 1.7;
+            -webkit-font-smoothing: antialiased;
+            margin: 0;
+            padding: 0;
+            /* 背景图：宽度撑满，高度自适应，随页面自然滚动（不 fixed） */
+            background: url('images/栏目背景.jpg') repeat-y top center / 100% auto;
+            background-color: #f5f3f0;  /* 背景图未加载时的兜底底色 */
+            min-height: 100vh;          /* 确保背景至少铺满一屏 */
+        }
+
+        /* ===== 自定义滚动条 ===== */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        /* ===== 顶部导航栏 ===== */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 20px 48px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background var(--transition), backdrop-filter var(--transition);
+        }
+
+        /* 导航栏滚动后添加毛玻璃背景 */
+        nav.scrolled {
+            background: rgba(250, 249, 247, 0.78);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-logo {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.15rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            text-decoration: none;
+            letter-spacing: 0.5px;
+            transition: opacity var(--transition);
+        }
+        .nav-logo:hover { opacity: 0.65; }
+
+        .nav-links {
+            display: flex;
+            gap: 36px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 400;
+            letter-spacing: 0.3px;
+            position: relative;
+            transition: color var(--transition);
+        }
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 1px;
+            background: var(--accent);
+            transition: width var(--transition);
+        }
+        .nav-links a:hover { color: var(--text-primary); }
+        .nav-links a:hover::after { width: 100%; }
+
+        /* ===== 页面头部 ===== */
+        .page-header {
+            padding: 140px 48px 60px;  /* 上方留空间给固定导航栏 */
+            text-align: center;
+        }
+
+        /* 面包屑导航：返回首页的路径提示 */
+        .breadcrumb {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            margin-bottom: 20px;
+        }
+        .breadcrumb a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+        .breadcrumb a:hover { opacity: 0.7; }
+
+        .page-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+            font-weight: 300;
+            color: var(--text-primary);
+            letter-spacing: -0.3px;
+            margin-bottom: 12px;
+        }
+
+        .page-desc {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+        }
+
+        /* ===== 协议列表 ===== */
+        .protocol-list {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 0 48px 100px;
+            display: flex;
+            flex-direction: column;  /* 竖向排列 */
+            gap: 20px;              /* 卡片之间间距 */
+        }
+
+        /* 单个协议条目卡片 */
+        .protocol-item {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 24px 28px;
+            border-radius: var(--radius);
+            background: rgba(210, 225, 245, 0.55);   /* 统一浅蓝灰色 */
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            box-shadow: var(--shadow-soft);
+            transition: transform var(--transition), box-shadow var(--transition);
+            text-decoration: none;    /* 去掉链接下划线 */
+            color: var(--text-primary);
+        }
+
+        .protocol-item:hover {
+            transform: translateY(-4px);  /* 悬停上浮 */
+            box-shadow: var(--shadow-hover);
+        }
+
+        /* 卡片左侧的图标方块 */
+        .protocol-icon {
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: #5a7fa0;      /* 统一蓝灰色 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        /* 卡片右侧文字区域 */
+        .protocol-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .protocol-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .protocol-desc {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        /* "待编写"状态的标签 */
+        .protocol-badge {
+            font-size: 0.7rem;
+            color: var(--text-light);
+            background: rgba(255, 255, 255, 0.5);
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-weight: 400;
+        }
+
+        /* ===== 页脚 ===== */
+        footer {
+            padding: 48px;
+            text-align: center;
+            border-top: 1px solid var(--border);
+            background: rgba(250, 249, 247, 0.85);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        .footer-text {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            font-weight: 300;
+            letter-spacing: 0.3px;
+        }
+        .footer-text a {
+            color: var(--accent);
+            text-decoration: none;
+            transition: opacity var(--transition);
+        }
+        .footer-text a:hover { opacity: 0.65; }
+
+        /* ===== 入场动画 ===== */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate {
+            opacity: 0;
+            animation: fadeInUp 0.8s ease forwards;
+        }
+
+        /* ===== 响应式布局 ===== */
+        @media (max-width: 900px) {
+            nav { padding: 16px 24px; }
+            .nav-links { gap: 24px; }
+            .page-header { padding: 120px 24px 40px; }
+            .protocol-list { padding: 0 24px 80px; }
+        }
+
+        @media (max-width: 560px) {
+            .nav-links { display: none; }
+            .protocol-list { padding: 0 16px 80px; gap: 16px; }
+            .protocol-item { padding: 20px 20px; gap: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 顶部导航栏 -->
+    <nav id="navbar">
+        <a href="index.html" class="nav-logo">忍野忍野忍</a>
+        <ul class="nav-links">
+            <li><a href="index.html">首页</a></li>
+            <li><a href="index.html#tech">技术笔记</a></li>
+            <li><a href="index.html#mood">心情随笔</a></li>
+        </ul>
+    </nav>
+
+    <!-- 页面头部：标题 + 面包屑 -->
+    <div class="page-header">
+        <div class="breadcrumb">
+            <a href="index.html">首页</a> &nbsp;/&nbsp; <a href="index.html#tech">技术笔记</a> &nbsp;/&nbsp; 协议
+        </div>
+        <h1 class="page-title">通信协议笔记</h1>
+        <p class="page-desc">嵌入式开发中常用的串行通信协议整理</p>
+    </div>
+
+    <!-- 协议列表：竖向排列 -->
+    <div class="protocol-list">
+
+        <!-- XMODEM-CRC（已有完整笔记） -->
+        <a href="protocol-xmodem.html" class="protocol-item animate">
+            <div class="protocol-icon">X</div>
+            <div class="protocol-body">
+                <h2 class="protocol-title">XMODEM-CRC 协议</h2>
+                <p class="protocol-desc">串口文件传输协议，常用于嵌入式固件升级</p>
+            </div>
+        </a>
+
+        <!-- SPI（待编写） -->
+        <a href="#" class="protocol-item animate">
+            <div class="protocol-icon">S</div>
+            <div class="protocol-body">
+                <h2 class="protocol-title">SPI 协议</h2>
+                <p class="protocol-desc">高速同步串行总线，全双工通信</p>
+                <span class="protocol-badge">整理中...</span>
+            </div>
+        </a>
+
+        <!-- I2C（待编写） -->
+        <a href="#" class="protocol-item animate">
+            <div class="protocol-icon">I</div>
+            <div class="protocol-body">
+                <h2 class="protocol-title">I2C 协议</h2>
+                <p class="protocol-desc">两线制串行总线，多主多从通信</p>
+                <span class="protocol-badge">整理中...</span>
+            </div>
+        </a>
+
+        <!-- UART（待编写） -->
+        <a href="#" class="protocol-item animate">
+            <div class="protocol-icon">U</div>
+            <div class="protocol-body">
+                <h2 class="protocol-title">UART 协议</h2>
+                <p class="protocol-desc">通用异步收发传输器，点对点通信</p>
+                <span class="protocol-badge">整理中...</span>
+            </div>
+        </a>
+
+    </div>
+
+    <!-- 页脚 -->
+    <footer>
+        <p class="footer-text">
+            &copy; 2026 <a href="index.html">忍野忍野忍</a> &middot; 用心搭建的小窝
+        </p>
+    </footer>
+
+    <script>
+        // ===== 导航栏滚动效果 =====
+        // 当页面滚动超过 40px 时，给导航栏添加毛玻璃背景
+        const navbar = document.getElementById('navbar');
+
+        window.addEventListener('scroll', () => {
+            const currentScroll = window.pageYOffset;
+            if (currentScroll > 40) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+
+        // ===== 滚动触发动画 =====
+        // 当协议卡片进入可视区域时，依次淡入显示
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry, index) => {
+                if (entry.isIntersecting) {
+                    entry.target.style.animationDelay = `${index * 0.1}s`;
+                    entry.target.classList.add('animate');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+        // 观察所有协议卡片
+        document.querySelectorAll('.protocol-item').forEach(item => {
+            observer.observe(item);
+        });
+    </script>
+
+</body>
+</html>

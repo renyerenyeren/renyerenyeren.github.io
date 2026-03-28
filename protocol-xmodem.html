@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XMODEM-CRC 协议 - 忍野忍野忍の小窝</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;500;700&family=Noto+Sans+SC:wght@300;400;500&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* ===== 基础重置 ===== */
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ===== 全局变量 ===== */
+        :root {
+            --text-primary: #1a1a1a;
+            --text-secondary: #4a4a4a;
+            --text-light: #7a7a7a;
+            --accent: #a87daa;
+            --accent-light: #e8d5e8;
+            --border: #e8e6e2;
+            --radius: 16px;
+            --transition: 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            /* 代码块专用颜色 */
+            --code-bg: #282c34;       /* 代码块深色背景 */
+            --code-text: #abb2bf;     /* 代码默认文字色 */
+            --code-keyword: #c678dd;  /* 关键字：紫色 */
+            --code-type: #e5c07b;     /* 类型名：黄色 */
+            --code-number: #d19a66;   /* 数字/宏值：橙色 */
+            --code-comment: #7f848e;  /* 注释：灰色 */
+            --code-string: #98c379;   /* 字符串：绿色 */
+            --code-func: #61afef;     /* 函数名：蓝色 */
+            --code-inline-bg: #f0ece6; /* 内联代码背景 */
+            --bg-color: #ffffff;      /* 页面背景色：纯白 */
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 16px;
+        }
+
+        /* ===== 页面背景 ===== */
+        /* 默认纯白背景，适合阅读；可通过开关切换为深色模式 */
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text-primary);
+            line-height: 1.8;
+            -webkit-font-smoothing: antialiased;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* 深色模式：通过给 body 添加 .dark-mode 类来切换所有颜色 */
+        body.dark-mode {
+            --text-primary: #e0e0e0;
+            --text-secondary: #b0b0b0;
+            --text-light: #888888;
+            --accent: #c4a0c6;
+            --accent-light: #3d2f3e;
+            --border: #3a3a3a;
+            --code-inline-bg: #2a2a2a;
+            --bg-color: #1a1a1a;
+        }
+
+        body.dark-mode nav.scrolled {
+            background: rgba(26, 26, 26, 0.85);
+            border-bottom-color: var(--border);
+        }
+
+        body.dark-mode .frame-table th {
+            background: var(--accent-light);
+            color: #e0e0e0;
+            border-color: var(--border);
+        }
+        body.dark-mode .frame-table td {
+            border-color: var(--border);
+            color: var(--text-secondary);
+        }
+
+        body.dark-mode .flow-diagram {
+            background: rgba(40, 40, 40, 0.9);
+            border-color: var(--border);
+            color: var(--text-secondary);
+        }
+
+        body.dark-mode .note-box {
+            background: rgba(61, 47, 62, 0.4);
+        }
+
+        body.dark-mode footer {
+            background: rgba(26, 26, 26, 0.9);
+            border-top-color: var(--border);
+        }
+
+        /* ===== 自定义滚动条 ===== */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        /* ===== 顶部导航栏 ===== */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 20px 48px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background var(--transition), backdrop-filter var(--transition);
+        }
+
+        nav.scrolled {
+            background: rgba(250, 249, 247, 0.78);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-logo {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.15rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            text-decoration: none;
+            letter-spacing: 0.5px;
+            transition: opacity var(--transition);
+        }
+        .nav-logo:hover { opacity: 0.65; }
+
+        .nav-links {
+            display: flex;
+            gap: 36px;
+            list-style: none;
+        }
+        .nav-links a {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 400;
+            position: relative;
+            transition: color var(--transition);
+        }
+        .nav-links a:hover { color: var(--text-primary); }
+
+        /* ===== 文章容器 ===== */
+        /* 半透明白色背景 + 毛玻璃，让文章在背景图上清晰可读 */
+        .article-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 140px 48px 80px;  /* 上方留空间给固定导航栏 */
+            /* 使用最小高度确保背景图始终可见 */
+            min-height: 100vh;
+        }
+
+        /* 面包屑导航 */
+        .breadcrumb {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            margin-bottom: 32px;
+        }
+        .breadcrumb a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+        .breadcrumb a:hover { opacity: 0.7; }
+
+        /* ===== 文章标题 ===== */
+        .article-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: clamp(1.8rem, 3.5vw, 2.4rem);
+            font-weight: 300;
+            color: var(--text-primary);
+            letter-spacing: -0.3px;
+            margin-bottom: 40px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* ===== 文章正文章节标题 ===== */
+        .article-content h2 {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin: 48px 0 20px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--accent-light);
+        }
+
+        .article-content h3 {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin: 36px 0 16px;
+        }
+
+        /* ===== 文章段落 ===== */
+        .article-content p {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+            line-height: 1.9;
+        }
+
+        /* ===== 无序列表 ===== */
+        .article-content ul {
+            padding-left: 24px;
+            margin-bottom: 20px;
+        }
+        .article-content li {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            line-height: 1.8;
+        }
+
+        /* ===== 有序列表 ===== */
+        .article-content ol {
+            padding-left: 24px;
+            margin-bottom: 20px;
+            counter-reset: item;
+        }
+        .article-content ol > li {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            line-height: 1.8;
+        }
+
+        /* ===== 内联代码 ===== */
+        .article-content code {
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.88em;
+            background: var(--code-inline-bg);
+            padding: 2px 8px;
+            border-radius: 4px;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        /* ===== 代码块 ===== */
+        .article-content pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 24px;
+            border-radius: var(--radius);
+            overflow-x: auto;        /* 代码过长时横向滚动 */
+            margin: 20px 0 28px;
+            line-height: 1.7;
+            font-size: 0.88rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .article-content pre code {
+            background: none;         /* 代码块内不需要内联代码背景 */
+            padding: 0;
+            border-radius: 0;
+            color: var(--code-text);
+        }
+
+        /* ===== 语法高亮 class ===== */
+        .hl-kw { color: var(--code-keyword); }    /* 关键字 */
+        .hl-ty { color: var(--code-type); }       /* 类型 */
+        .hl-num { color: var(--code-number); }     /* 数字 */
+        .hl-cm { color: var(--code-comment); font-style: italic; }  /* 注释 */
+        .hl-str { color: var(--code-string); }     /* 字符串 */
+        .hl-fn { color: var(--code-func); }       /* 函数名 */
+
+        /* ===== 帧格式图表 ===== */
+        /* 用表格展示数据帧结构 */
+        .frame-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0 28px;
+            font-size: 0.88rem;
+            font-family: 'Fira Code', 'Consolas', monospace;
+        }
+
+        .frame-table th {
+            background: var(--accent-light);
+            color: var(--text-primary);
+            font-weight: 500;
+            padding: 10px 12px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .frame-table td {
+            padding: 10px 12px;
+            text-align: center;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        /* ===== 流程图（等宽字体 ASCII 图） ===== */
+        .flow-diagram {
+            background: rgba(245, 243, 240, 0.9);
+            padding: 20px 24px;
+            border-radius: var(--radius);
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.85rem;
+            line-height: 1.8;
+            color: var(--text-secondary);
+            margin: 20px 0 28px;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            white-space: pre;
+        }
+
+        /* ===== 注意/提示框 ===== */
+        .note-box {
+            background: rgba(232, 213, 232, 0.4);
+            border-left: 4px solid var(--accent);
+            padding: 16px 20px;
+            border-radius: 0 var(--radius) var(--radius) 0;
+            margin: 20px 0 28px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .note-box strong {
+            color: var(--text-primary);
+        }
+
+        /* ===== 页脚 ===== */
+        footer {
+            padding: 48px;
+            text-align: center;
+            border-top: 1px solid var(--border);
+            background: rgba(250, 249, 247, 0.85);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        .footer-text {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            font-weight: 300;
+            letter-spacing: 0.3px;
+        }
+        .footer-text a {
+            color: var(--accent);
+            text-decoration: none;
+            transition: opacity var(--transition);
+        }
+        .footer-text a:hover { opacity: 0.65; }
+
+        /* ===== 主题切换开关 ===== */
+        /* 固定在页面右下角的白/黑模式切换按钮 */
+        .theme-switch {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 90;
+            width: 52px;
+            height: 28px;
+            border-radius: 14px;
+            cursor: pointer;
+            /* 隐藏原生 checkbox */
+        }
+        .theme-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+            position: absolute;
+        }
+        /* 滑块轨道 */
+        .theme-switch-slider {
+            position: absolute;
+            inset: 0;
+            background: #ddd;
+            border-radius: 14px;
+            transition: background 0.3s ease;
+        }
+        /* 滑块圆球：用两个独立 span 实现（太阳/月亮图标放在 HTML 中） */
+        .theme-switch-slider .switch-circle {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            line-height: 1;
+        }
+        /* 深色模式：滑块移到右边 */
+        body.dark-mode .theme-switch-slider .switch-circle {
+            transform: translateX(24px);
+            background: #333;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+        }
+        body.dark-mode .theme-switch-slider {
+            background: #555;
+        }
+        /* 太阳图标（浅色模式） */
+        .icon-sun { display: inline; }
+        .icon-moon { display: none; }
+        body.dark-mode .icon-sun { display: none; }
+        body.dark-mode .icon-moon { display: inline; }
+
+        /* ===== 响应式布局 ===== */
+        @media (max-width: 900px) {
+            nav { padding: 16px 24px; }
+            .nav-links { gap: 24px; }
+            .article-container { padding: 120px 24px 60px; }
+        }
+
+        @media (max-width: 560px) {
+            .nav-links { display: none; }
+            .article-container { padding: 100px 16px 60px; }
+            .article-content pre { padding: 16px; font-size: 0.82rem; }
+            .frame-table { font-size: 0.78rem; }
+            .flow-diagram { font-size: 0.75rem; padding: 14px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 顶部导航栏 -->
+    <nav id="navbar">
+        <a href="index.html" class="nav-logo">忍野忍野忍</a>
+        <ul class="nav-links">
+            <li><a href="index.html">首页</a></li>
+            <li><a href="protocol.html">协议笔记</a></li>
+            <li><a href="index.html#mood">心情随笔</a></li>
+        </ul>
+    </nav>
+
+    <!-- 文章内容 -->
+    <div class="article-container">
+
+        <!-- 面包屑 -->
+        <div class="breadcrumb">
+            <a href="index.html">首页</a> &nbsp;/&nbsp;
+            <a href="index.html#tech">技术笔记</a> &nbsp;/&nbsp;
+            <a href="protocol.html">协议</a> &nbsp;/&nbsp;
+            XMODEM-CRC
+        </div>
+
+        <!-- 文章标题 -->
+        <h1 class="article-title">XMODEM-CRC 协议详解</h1>
+
+        <!-- 文章正文 -->
+        <div class="article-content">
+
+            <!-- 关键定义 -->
+            <h2>关键定义</h2>
+            <pre><code><span class="hl-cm">/* 关键宏定义 */</span>
+<span class="hl-kw">#define</span> <span class="hl-ty">CRC_INIT</span>  <span class="hl-num">0x0000</span>      <span class="hl-cm">// CRC初始值</span>
+<span class="hl-kw">#define</span> <span class="hl-ty">CRC_POLY</span>  <span class="hl-num">0x1021</span>      <span class="hl-cm">// CRC多项式</span>
+<span class="hl-kw">#define</span> <span class="hl-ty">SOH</span>      (<span class="hl-num">0x01</span>)       <span class="hl-cm">// 帧头起始标志</span>
+<span class="hl-kw">#define</span> <span class="hl-ty">EOT</span>      (<span class="hl-num">0x04</span>)       <span class="hl-cm">// 传输结束标志</span>
+<span class="hl-kw">#define</span> <span class="hl-ty">ACK</span>      (<span class="hl-num">0x06</span>)       <span class="hl-cm">// 确认</span>
+<span class="hl-kw">#define</span> <span class="hl-ty">NAK</span>      (<span class="hl-num">0x15</span>)       <span class="hl-cm">// 否认/请求重传</span>
+<span class="hl-kw">#define</span> <span class="hl-ty">CAN</span>      (<span class="hl-num">0x18</span>)       <span class="hl-cm">// 取消传输</span></code></pre>
+
+            <!-- 数据帧格式 -->
+            <h2>XMODEM-CRC 数据帧格式（133字节）</h2>
+
+            <table class="frame-table">
+                <thead>
+                    <tr>
+                        <th>字节位置</th>
+                        <th>0</th>
+                        <th>1</th>
+                        <th>2</th>
+                        <th>3 ~ 130</th>
+                        <th>131 ~ 132</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>内容</td>
+                        <td><code>SOH</code></td>
+                        <td>序列号</td>
+                        <td>补码</td>
+                        <td>数据</td>
+                        <td>CRC</td>
+                    </tr>
+                    <tr>
+                        <td>值</td>
+                        <td><code>0x01</code></td>
+                        <td></td>
+                        <td></td>
+                        <td>128 字节</td>
+                        <td>2 字节</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p><strong>帧说明：</strong></p>
+            <ul>
+                <li><strong>SOH (<code>0x01</code>)</strong>：每帧开始标志</li>
+                <li><strong>包序号</strong>：从 1 开始，每帧递增，到 255 后回绕到 1</li>
+                <li><strong>序号补码</strong>：<code>255 - 包序号</code>，用于校验序号正确性</li>
+                <li><strong>数据区</strong>：固定 128 字节，不足时需填充（推荐用 <code>0xFF</code>）</li>
+                <li><strong>CRC16</strong>：2 字节校验值，仅对 128 字节数据区计算，发送时<strong>高字节在前</strong></li>
+            </ul>
+
+            <!-- 传输流程 -->
+            <h2>传输流程细节</h2>
+
+            <h3>1. 握手阶段</h3>
+            <ul>
+                <li><strong>接收方</strong>发送字符 <code>'C'</code> (<code>0x43</code>)，请求 CRC 模式传输</li>
+                <li><strong>发送方</strong>收到 <code>'C'</code> 后，发送第一帧数据</li>
+            </ul>
+
+            <h3>2. 数据传输阶段</h3>
+            <div class="flow-diagram">发送方发送SOH帧 → 接收方计算CRC校验 →
+  ├─成功→发送ACK (0x06) → 发送方发下一帧
+  └─失败→发送NAK (0x15) → 发送方重发当前帧</div>
+
+            <h3>3. 结束传输阶段</h3>
+
+            <p><strong>标准流程（推荐）：</strong></p>
+            <ol>
+                <li><strong>发送方</strong>发送 <code>EOT</code> (<code>0x04</code>)</li>
+                <li><strong>接收方</strong>发送 <code>NAK</code> (<code>0x15</code>)</li>
+                <li><strong>发送方</strong>再次发送 <code>EOT</code> (<code>0x04</code>)</li>
+                <li><strong>接收方</strong>发送 <code>ACK</code> (<code>0x06</code>)，传输完成</li>
+            </ol>
+
+            <p><strong>简化流程（可选）：</strong></p>
+            <ol>
+                <li><strong>发送方</strong>发送 <code>EOT</code> (<code>0x04</code>)</li>
+                <li><strong>接收方</strong>直接结束传输</li>
+            </ol>
+
+            <div class="note-box">
+                <strong>注意</strong>：简化流程兼容性较差，某些实现可能无法正确处理。标准流程的双 EOT 机制能确保结束信号可靠识别，避免误将数据中的 EOT 当作结束。
+            </div>
+
+            <h3>4. 取消传输</h3>
+            <ul>
+                <li>任何一方发送 <code>CAN</code> (<code>0x18</code>) 可取消传输</li>
+            </ul>
+
+            <!-- 与标准 XMODEM 区别 -->
+            <h2>与标准 XMODEM 的区别</h2>
+            <ul>
+                <li><strong>帧长度</strong>：132 字节（比 CRC 版少 1 字节）</li>
+                <li><strong>校验方式</strong>：1 字节校验和（非 CRC）</li>
+                <li><strong>握手信号</strong>：使用 <code>NAK</code> 而非 <code>'C'</code></li>
+                <li><strong>可靠性</strong>：CRC 版校验能力更强，推荐用于固件传输</li>
+            </ul>
+
+            <!-- CRC 校验代码 -->
+            <h2>CRC 校验代码</h2>
+            <pre><code><span class="hl-cm">/**
+ * @brief 计算Xmodem协议的CRC16校验值
+ * @param data 数据指针
+ * @param data_len 数据长度
+ * @return CRC16校验值
+ */</span>
+<span class="hl-ty">uint16_t</span> <span class="hl-fn">Xmodem_CRC16</span>(<span class="hl-ty">uint8_t</span> *data, <span class="hl-ty">uint16_t</span> data_len)
+{
+    <span class="hl-ty">uint8_t</span> i;
+    <span class="hl-ty">uint16_t</span> crc = <span class="hl-ty">CRC_INIT</span>;          <span class="hl-cm">// CRC初始值</span>
+    <span class="hl-ty">uint16_t</span> poly = <span class="hl-ty">CRC_POLY</span>;         <span class="hl-cm">// CRC多项式(0x1021)</span>
+
+    <span class="hl-kw">while</span> (data_len--)
+    {
+        crc = (*data &lt;&lt; <span class="hl-num">8</span>) ^ crc;     <span class="hl-cm">// 字节左移8位与CRC异或</span>
+
+        <span class="hl-kw">for</span> (i = <span class="hl-num">0</span>; i &lt; <span class="hl-num">8</span>; i++)
+        {
+            <span class="hl-kw">if</span> (crc &amp; <span class="hl-num">0x8000</span>)         <span class="hl-cm">// 检查最高位</span>
+                crc = (crc &lt;&lt; <span class="hl-num">1</span>) ^ poly;  <span class="hl-cm">// 为1:左移并异或多项式</span>
+            <span class="hl-kw">else</span>
+                crc = (crc &lt;&lt; <span class="hl-num">1</span>);     <span class="hl-cm">// 为0:仅左移</span>
+        }
+        data++;
+    }
+
+    <span class="hl-kw">return</span> crc;
+}</code></pre>
+
+            <p><strong>代码说明：</strong>此函数计算 XMODEM-CRC 使用的 16 位 CRC 校验值，采用多项式 <code>0x1021</code>，初始值 <code>0x0000</code>。计算结果需以<strong>高字节在前</strong>的顺序附加在数据帧末尾（131~132 字节位置）。</p>
+
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer>
+        <p class="footer-text">
+            &copy; 2026 <a href="index.html">忍野忍野忍</a> &middot; 用心搭建的小窝
+        </p>
+    </footer>
+
+    <!-- 主题切换开关：纯白/纯黑 -->
+    <label class="theme-switch" title="切换深色模式">
+        <input type="checkbox" id="themeToggle">
+        <span class="theme-switch-slider">
+            <span class="switch-circle">
+                <span class="icon-sun">☀</span>
+                <span class="icon-moon">☾</span>
+            </span>
+        </span>
+    </label>
+
+    <script>
+        // ===== 导航栏滚动效果 =====
+        const navbar = document.getElementById('navbar');
+
+        window.addEventListener('scroll', () => {
+            const currentScroll = window.pageYOffset;
+            if (currentScroll > 40) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+
+        // ===== 主题切换：纯白 / 纯黑 =====
+        // 读取用户上次的选择，默认跟随系统偏好
+        const themeToggle = document.getElementById('themeToggle');
+
+        // 初始化主题
+        function initTheme() {
+            const saved = localStorage.getItem('theme');
+            if (saved === 'dark') {
+                document.body.classList.add('dark-mode');
+                themeToggle.checked = true;
+            } else if (saved === 'light') {
+                document.body.classList.remove('dark-mode');
+                themeToggle.checked = false;
+            } else {
+                // 没有保存过，跟随系统偏好
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (prefersDark) {
+                    document.body.classList.add('dark-mode');
+                    themeToggle.checked = true;
+                }
+            }
+        }
+
+        // 切换主题
+        themeToggle.addEventListener('change', () => {
+            if (themeToggle.checked) {
+                document.body.classList.add('dark-mode');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.body.classList.remove('dark-mode');
+                localStorage.setItem('theme', 'light');
+            }
+        });
+
+        // 页面加载时初始化
+        initTheme();
+    </script>
+
+</body>
+</html>
